@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,11 @@ class Lookup(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.cwd = self.tmp / "work"
         self.cwd.mkdir()
+        self.bundle = self.tmp / "bundle"
+        self.bundle.mkdir()
+        bundle_patcher = mock.patch.object(memory, "BUNDLE", self.bundle)
+        bundle_patcher.start()
+        self.addCleanup(bundle_patcher.stop)
         patcher = mock.patch.dict(os.environ, {memory.ENV: ""})
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -103,6 +109,20 @@ class WhichProfileCounts(unittest.TestCase):
 
 
 class InitAndCli(unittest.TestCase):
+    def _staged_bundle(self, work: Path) -> Path:
+        bundle = work / "bundle"
+        (bundle / "scripts").mkdir(parents=True)
+        (bundle / "lib").mkdir()
+        (bundle / "references").mkdir()
+        shutil.copy2(ROOT / "scripts" / "memory.py", bundle / "scripts" / "memory.py")
+        shutil.copy2(ROOT / "lib" / "memory.py", bundle / "lib" / "memory.py")
+        shutil.copytree(ROOT / "memory.example", bundle / "memory.example")
+        for ref in ("voice-profile.md", "story-bank.md"):
+            src = ROOT / "references" / ref
+            if src.is_file():
+                shutil.copy2(src, bundle / "references" / ref)
+        return bundle
+
     def test_init_copies_template_and_refuses_overwrite(self):
         dest = Path(tempfile.mkdtemp()) / "m"
         memory.init(dest)
@@ -112,7 +132,8 @@ class InitAndCli(unittest.TestCase):
 
     def test_cli_runs_without_the_package(self):
         work = Path(tempfile.mkdtemp())
-        out = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "memory.py"), "where",
+        bundle = self._staged_bundle(work)
+        out = subprocess.run([sys.executable, "-I", str(bundle / "scripts" / "memory.py"), "where",
                               "--plugin-data", str(work / "pd"), "--cwd", str(work)],
                              capture_output=True, encoding="utf-8", env={**os.environ, memory.ENV: ""})
         self.assertEqual(out.returncode, 0, out.stderr)
@@ -121,7 +142,8 @@ class InitAndCli(unittest.TestCase):
 
     def test_cli_init_creates_the_folder(self):
         work = Path(tempfile.mkdtemp())
-        out = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "memory.py"), "init",
+        bundle = self._staged_bundle(work)
+        out = subprocess.run([sys.executable, "-I", str(bundle / "scripts" / "memory.py"), "init",
                               "--plugin-data", str(work / "pd"), "--cwd", str(work)],
                              capture_output=True, encoding="utf-8", env={**os.environ, memory.ENV: ""})
         self.assertEqual(out.returncode, 0, out.stderr)
@@ -129,7 +151,8 @@ class InitAndCli(unittest.TestCase):
 
     def test_cli_ignores_a_literal_plugin_data(self):
         work = Path(tempfile.mkdtemp())
-        out = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "memory.py"), "where",
+        bundle = self._staged_bundle(work)
+        out = subprocess.run([sys.executable, "-I", str(bundle / "scripts" / "memory.py"), "where",
                               "--plugin-data", "${CLAUDE_PLUGIN_DATA}", "--cwd", str(work)],
                              capture_output=True, encoding="utf-8", env={**os.environ, memory.ENV: ""})
         self.assertNotIn("${", out.stdout.splitlines()[0])
@@ -173,6 +196,9 @@ class SurvivesAnUpdate(unittest.TestCase):
         patcher = mock.patch.object(memory, "BUNDLE", self.new)
         patcher.start()
         self.addCleanup(patcher.stop)
+        env_patcher = mock.patch.dict(os.environ, {memory.ENV: ""})
+        env_patcher.start()
+        self.addCleanup(env_patcher.stop)
 
     def test_profile_filled_under_an_earlier_version_is_still_read(self):
         (self.old / "references" / "voice-profile.md").write_text(FILLED, encoding="utf-8")
