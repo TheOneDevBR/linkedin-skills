@@ -20,6 +20,7 @@ from .network_eletrico import _contem_termo, _normalizar, carregar_pipeline
 
 BUNDLE = Path(__file__).resolve().parents[1]
 DEFAULT_RADAR_PATH = BUNDLE / "memory" / "radar-eletrico.json"
+DEFAULT_CURSOS_PATH = BUNDLE / "memory" / "radar-cursos.json"
 
 DEFAULT_FEEDS: tuple[tuple[str, str], ...] = (
     ("Eixos", "https://eixos.com.br/feed/"),
@@ -608,4 +609,529 @@ def resumo_proativo(
         "total": len(ordenadas),
         "por_tema": por_tema,
         "pautas": pautas,
+    }
+
+
+DEFAULT_COURSE_FEEDS: tuple[tuple[str, str], ...] = (
+    (
+        "Google News — Cursos Gratuitos BIM, Revit MEP & EPLAN",
+        "https://news.google.com/rss/search?q="
+        "(%22curso+gratuito%22+OR+%22cursos+gratuitos%22+OR+bolsa+OR+%22capacitacao+gratuita%22)"
+        "+(%22Revit%22+OR+%22BIM%22+OR+%22EPLAN%22+OR+%22AutoCAD%22+OR+%22projetista+eletrico%22)+Brasil"
+        "&hl=pt-BR&gl=BR&ceid=BR:pt-419",
+    ),
+    (
+        "Google News — Cursos Gratuitos Solar, BESS & Eletrotécnica",
+        "https://news.google.com/rss/search?q="
+        "(%22curso+gratuito%22+OR+%22cursos+gratuitos%22+OR+%22vagas+gratuitas%22)"
+        "+(%22energia+solar%22+OR+fotovoltaica+OR+BESS+OR+%22armazenamento%22+OR+eletrotecnica+OR+eletricidade)"
+        "+(SENAI+OR+MEC+OR+governo+OR+gratuito)"
+        "&hl=pt-BR&gl=BR&ceid=BR:pt-419",
+    ),
+    (
+        "Google News — Capacitação Setor Elétrico, CCEE & Power BI",
+        "https://news.google.com/rss/search?q="
+        "(%22curso+gratuito%22+OR+%22capacitacao+gratuita%22+OR+%22webinar+gratuito%22)"
+        "+(ANEEL+OR+CCEE+OR+%22mercado+livre+de+energia%22+OR+%22Power+BI%22+OR+ETAP+OR+%22protecao+eletrica%22)+Brasil"
+        "&hl=pt-BR&gl=BR&ceid=BR:pt-419",
+    ),
+)
+
+AREAS_CURSOS: dict[str, dict[str, Any]] = {
+    "bim_revit_eplan": {
+        "titulo": "BIM Elétrico, Revit MEP & EPLAN",
+        "peso": 34,
+        "defasagem": "Muito alta (remoto)",
+        "keywords": (
+            "revit",
+            "revit mep",
+            "bim",
+            "eplan",
+            "eplan p8",
+            "pro panel",
+            "qibuilder",
+            "autocad",
+            "projetista eletrico",
+            "paineis eletricos",
+            "quadros eletricos",
+        ),
+    },
+    "bess_solar": {
+        "titulo": "BESS & Solar Fotovoltaica",
+        "peso": 34,
+        "defasagem": "Extrema em BESS / Alta em GD avançada",
+        "keywords": (
+            "bess",
+            "armazenamento de energia",
+            "baterias",
+            "energia solar",
+            "fotovoltaica",
+            "fotovoltaico",
+            "pvsyst",
+            "pvsol",
+            "helioscope",
+            "homer",
+            "usina solar",
+            "microrrede",
+        ),
+    },
+    "protecao_subestacao": {
+        "titulo": "Proteção, Seletividade & Subestações",
+        "peso": 34,
+        "defasagem": "Crônica (salários mais altos)",
+        "keywords": (
+            "etap",
+            "ptw",
+            "powerfactory",
+            "digsi",
+            "seletividade",
+            "curto-circuito",
+            "arc flash",
+            "subestacao",
+            "subestacoes",
+            "media tensao",
+            "alta tensao",
+            "protecao eletrica",
+            "spda",
+            "nr-10",
+            "sep",
+        ),
+    },
+    "mercado_livre_regulatorio": {
+        "titulo": "Mercado Livre (ACL), CCEE & Regulação",
+        "peso": 30,
+        "defasagem": "Alta",
+        "keywords": (
+            "ccee",
+            "mercado livre",
+            "acl",
+            "ons",
+            "aneel",
+            "prodist",
+            "tarifacao",
+            "gestao de energia",
+            "eficiencia energetica",
+            "recarga veicular",
+            "mobilidade eletrica",
+        ),
+    },
+    "dados_powerbi": {
+        "titulo": "Power BI, Automação & Dados de O&M",
+        "peso": 26,
+        "defasagem": "Alta (diferencial remoto)",
+        "keywords": (
+            "power bi",
+            "python",
+            "scada",
+            "clp",
+            "plc",
+            "automacao industrial",
+            "monitoramento",
+            "telemetria",
+        ),
+    },
+    "eletrica_geral": {
+        "titulo": "Eletrotécnica & Instalações Elétricas",
+        "peso": 24,
+        "defasagem": "Base técnica",
+        "keywords": (
+            "eletrotecnica",
+            "instalacoes eletricas",
+            "eletricidade",
+            "nbr 5410",
+            "nbr 5419",
+            "comandos eletricos",
+            "eletricista",
+        ),
+    },
+}
+
+TERMOS_CURSO: tuple[str, ...] = (
+    "curso",
+    "cursos",
+    "capacitacao",
+    "treinamento",
+    "treinamentos",
+    "certificacao",
+    "webinar",
+    "oficina",
+    "formacao",
+    "bootcamp",
+    "trilha",
+    "inscricoes",
+    "vagas",
+    "bolsa",
+    "bolsas",
+    "ead",
+)
+
+SINAIS_GRATUITO: tuple[str, ...] = (
+    "gratuito",
+    "gratuita",
+    "gratuitos",
+    "gratuitas",
+    "de graca",
+    "sem custo",
+    "bolsa",
+    "bolsas",
+    "100% gratuito",
+    "vagas gratuitas",
+    "senai",
+    "ev.g",
+    "aprenda mais",
+    "mec",
+    "ccee",
+    "schneider",
+    "autodesk",
+    "weg",
+    "microsoft learn",
+    "fundacao bradesco",
+)
+
+CURSOS_PERMANENTES_CURADOS: tuple[dict[str, Any], ...] = (
+    {
+        "id": "evg-bim",
+        "plataforma": "Escola Virtual de Governo (EV.G / ENAP)",
+        "titulo": "Programa de Capacitação em BIM",
+        "area": "bim_revit_eplan",
+        "area_titulo": AREAS_CURSOS["bim_revit_eplan"]["titulo"],
+        "formato": "Online com certificado gratuito",
+        "prioridade": "Alta",
+        "url": "https://www.escolavirtual.gov.br/",
+    },
+    {
+        "id": "autodesk-revit-mep",
+        "plataforma": "Autodesk Design Academy",
+        "titulo": "Trilhas Revit MEP & AutoCAD + Licença Estudantil Autodesk",
+        "area": "bim_revit_eplan",
+        "area_titulo": AREAS_CURSOS["bim_revit_eplan"]["titulo"],
+        "formato": "Grátis oficial + licença estudantil de Revit para graduando em Eng. Elétrica",
+        "prioridade": "Alta",
+        "url": "https://www.autodesk.com/education/edu-software/overview",
+    },
+    {
+        "id": "eplan-education",
+        "plataforma": "EPLAN Education",
+        "titulo": "Licença Acadêmica EPLAN + Webinars Oficiais",
+        "area": "bim_revit_eplan",
+        "area_titulo": AREAS_CURSOS["bim_revit_eplan"]["titulo"],
+        "formato": "Grátis para estudantes universitários",
+        "prioridade": "Alta",
+        "url": "https://www.eplan.com/br-pt/solucoes/eplan-education/",
+    },
+    {
+        "id": "ccee-academy",
+        "plataforma": "CCEE Academy",
+        "titulo": "Momento Capacita & Simulados de Operação",
+        "area": "mercado_livre_regulatorio",
+        "area_titulo": AREAS_CURSOS["mercado_livre_regulatorio"]["titulo"],
+        "formato": "Grátis oficial online",
+        "prioridade": "Alta",
+        "url": "https://www.ccee.org.br/servicos/capacitacao",
+    },
+    {
+        "id": "schneider-university",
+        "plataforma": "Schneider Electric University",
+        "titulo": "Redes, Proteção Elétrica & Eficiência Energética",
+        "area": "protecao_subestacao",
+        "area_titulo": AREAS_CURSOS["protecao_subestacao"]["titulo"],
+        "formato": "Grátis com certificado oficial",
+        "prioridade": "Alta",
+        "url": "https://www.se.com/br/pt/work/services/training/",
+    },
+    {
+        "id": "weg-treinamentos",
+        "plataforma": "WEG Treinamentos Técnicos",
+        "titulo": "Webinars Técnicos (Proteção, Inversores, Solar & BESS)",
+        "area": "bess_solar",
+        "area_titulo": AREAS_CURSOS["bess_solar"]["titulo"],
+        "formato": "Webinars técnicos gratuitos",
+        "prioridade": "Média",
+        "url": "https://www.weg.net/institutional/BR/pt/solutions/training",
+    },
+    {
+        "id": "senai-ead",
+        "plataforma": "SENAI EAD / Futuro.Digital",
+        "titulo": "Cursos Gratuitos em Elétrica, Solar & NR-10",
+        "area": "bess_solar",
+        "area_titulo": AREAS_CURSOS["bess_solar"]["titulo"],
+        "formato": "Grátis com certificado",
+        "prioridade": "Média",
+        "url": "https://www.futuro.digital/",
+    },
+    {
+        "id": "mec-aprenda-mais",
+        "plataforma": "Aprenda Mais (MEC / Rede Federal)",
+        "titulo": "Sistemas Fotovoltaicos & Eletricidade",
+        "area": "bess_solar",
+        "area_titulo": AREAS_CURSOS["bess_solar"]["titulo"],
+        "formato": "Cursos abertos com certificado gratuito",
+        "prioridade": "Média",
+        "url": "https://aprendamais.mec.gov.br/",
+    },
+    {
+        "id": "mslearn-bradesco-pbi",
+        "plataforma": "Microsoft Learn + Fundação Bradesco",
+        "titulo": "Power BI para Relatórios de O&M e Geração",
+        "area": "dados_powerbi",
+        "area_titulo": AREAS_CURSOS["dados_powerbi"]["titulo"],
+        "formato": "Grátis com certificado e badges",
+        "prioridade": "Média",
+        "url": "https://learn.microsoft.com/pt-br/training/powerplatform/power-bi",
+    },
+)
+
+
+def pontuar_curso(
+    titulo: str,
+    resumo: str = "",
+    fonte: str = "",
+    link: str = "",
+    publicado_em: str = "",
+    agora: Optional[_dt.datetime] = None,
+) -> dict[str, Any]:
+    """Pontua relevância (0-100) de uma oportunidade de curso gratuito no setor elétrico."""
+    titulo_limpo = _limpar_html(titulo)
+    resumo_limpo = _limpar_html(resumo)
+    base = _normalizar(f"{titulo_limpo} {resumo_limpo}")
+    motivos: list[str] = []
+
+    matches: list[tuple[str, int]] = []
+    for slug, cfg in AREAS_CURSOS.items():
+        hits = [kw for kw in cfg["keywords"] if _contem_termo(base, kw)]
+        if hits:
+            pontos = cfg["peso"] + min(14, (len(hits) - 1) * 6)
+            matches.append((slug, pontos))
+            motivos.append(f"{cfg['titulo']} ({', '.join(hits[:3])})")
+
+    hits_curso = [kw for kw in TERMOS_CURSO if _contem_termo(base, kw)]
+    hits_gratuito = [kw for kw in SINAIS_GRATUITO if _contem_termo(base, kw)]
+    tem_contexto_curso = bool(hits_curso or hits_gratuito)
+    gratuito_confirmado = bool(hits_gratuito)
+
+    if any(_contem_termo(base, kw) for kw in EXCLUSAO_NOTICIAS) and not matches:
+        return {
+            "id": _gerar_id_noticia(titulo_limpo, link=link),
+            "titulo": titulo_limpo,
+            "resumo": resumo_limpo[:400],
+            "fonte": (fonte or "").strip() or "RSS",
+            "link": (link or "").strip(),
+            "publicado_em": (publicado_em or "").strip(),
+            "area": "fora_escopo",
+            "area_titulo": "Fora do escopo",
+            "areas": [],
+            "defasagem": "-",
+            "gratuito_confirmado": False,
+            "score": 0,
+            "motivos": ["Fora do escopo elétrico"],
+            "relevante": False,
+        }
+
+    if not matches or not tem_contexto_curso:
+        return {
+            "id": _gerar_id_noticia(titulo_limpo, link=link),
+            "titulo": titulo_limpo,
+            "resumo": resumo_limpo[:400],
+            "fonte": (fonte or "").strip() or "RSS",
+            "link": (link or "").strip(),
+            "publicado_em": (publicado_em or "").strip(),
+            "area": "fora_escopo",
+            "area_titulo": "Fora do escopo",
+            "areas": [],
+            "defasagem": "-",
+            "gratuito_confirmado": gratuito_confirmado,
+            "score": 0,
+            "motivos": ["Sem área elétrica ou contexto de curso/gratuidade"],
+            "relevante": False,
+        }
+
+    matches.sort(key=lambda kv: kv[1], reverse=True)
+    areas = [slug for slug, _ in matches]
+    area_principal = areas[0]
+
+    score = matches[0][1]
+    if len(matches) > 1:
+        score += min(10, len(matches[1:]) * 5)
+
+    if gratuito_confirmado:
+        score += 22
+        motivos.append(f"Gratuidade/plataforma oficial ({', '.join(hits_gratuito[:3])})")
+    elif hits_curso:
+        motivos.append(f"Contexto de capacitação ({', '.join(hits_curso[:3])})")
+
+    ref = agora or _dt.datetime.now()
+    if publicado_em:
+        try:
+            dt = _dt.datetime.fromisoformat(publicado_em.replace("Z", "+00:00"))
+            if dt.tzinfo is not None:
+                dt = dt.astimezone(_dt.timezone.utc).replace(tzinfo=None)
+            dias = (ref - dt).total_seconds() / 86400.0
+            if -1.0 <= dias <= 14.0:
+                score += 14
+                motivos.append("Recente (<= 14 dias)")
+            elif 14.0 < dias <= 30.0:
+                score += 8
+                motivos.append("Atual (<= 30 dias)")
+        except Exception:
+            pass
+
+    score = max(0, min(100, score))
+    cfg_principal = AREAS_CURSOS[area_principal]
+
+    return {
+        "id": _gerar_id_noticia(titulo_limpo, link=link),
+        "titulo": titulo_limpo,
+        "resumo": resumo_limpo[:400],
+        "fonte": (fonte or "").strip() or "RSS",
+        "link": (link or "").strip(),
+        "publicado_em": (publicado_em or "").strip(),
+        "area": area_principal,
+        "area_titulo": cfg_principal["titulo"],
+        "areas": areas,
+        "defasagem": cfg_principal["defasagem"],
+        "gratuito_confirmado": gratuito_confirmado,
+        "score": score,
+        "motivos": motivos,
+        "relevante": bool(matches) and tem_contexto_curso and score >= 30,
+    }
+
+
+def coletar_cursos(
+    feeds: Optional[Sequence[tuple[str, str]]] = None,
+    dias: int = 45,
+    min_score: int = 30,
+    timeout: int = 10,
+    agora: Optional[_dt.datetime] = None,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Coleta feeds RSS públicos de cursos gratuitos do setor elétrico."""
+    fontes = feeds if feeds is not None else DEFAULT_COURSE_FEEDS
+    ref = agora or _dt.datetime.now()
+    limite_data = ref - _dt.timedelta(days=max(1, dias))
+
+    por_id: dict[str, dict[str, Any]] = {}
+    erros: list[str] = []
+
+    for nome, url in fontes:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; RadarEletrico/1.0)"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read()
+            itens = parse_rss_xml(raw, fonte=nome)
+        except Exception as exc:
+            erros.append(f"{nome}: {exc}")
+            continue
+
+        for item in itens:
+            pub = item.get("publicado_em") or ""
+            if pub:
+                try:
+                    dt = _dt.datetime.fromisoformat(pub.replace("Z", "+00:00"))
+                    if dt.tzinfo is not None:
+                        dt = dt.astimezone(_dt.timezone.utc).replace(tzinfo=None)
+                    if dt < limite_data:
+                        continue
+                except Exception:
+                    pass
+            pontuado = pontuar_curso(
+                titulo=item["titulo"],
+                resumo=item.get("resumo", ""),
+                fonte=item.get("fonte", nome),
+                link=item.get("link", ""),
+                publicado_em=pub,
+                agora=ref,
+            )
+            if not pontuado["relevante"] or pontuado["score"] < min_score or pontuado["area"] == "fora_escopo":
+                continue
+            cid = pontuado["id"]
+            if cid not in por_id or pontuado["score"] > por_id[cid]["score"]:
+                por_id[cid] = pontuado
+
+    ordenados = sorted(
+        por_id.values(),
+        key=lambda c: (-int(c.get("score") or 0), c.get("publicado_em") or "", c.get("titulo") or ""),
+    )
+    return ordenados, erros
+
+
+def carregar_cursos(path: Optional[Path] = None) -> list[dict[str, Any]]:
+    alvo = Path(path) if path else DEFAULT_CURSOS_PATH
+    if not alvo.exists():
+        return []
+    try:
+        dados = json.loads(alvo.read_text(encoding="utf-8"))
+        return dados if isinstance(dados, list) else []
+    except Exception:
+        return []
+
+
+def salvar_cursos(cursos: Sequence[dict[str, Any]], path: Optional[Path] = None) -> Path:
+    alvo = Path(path) if path else DEFAULT_CURSOS_PATH
+    alvo.parent.mkdir(parents=True, exist_ok=True)
+    alvo.write_text(json.dumps(list(cursos), ensure_ascii=False, indent=2), encoding="utf-8")
+    return alvo
+
+
+def atualizar_cursos(
+    novos: Sequence[dict[str, Any]],
+    path: Optional[Path] = None,
+) -> tuple[list[dict[str, Any]], int, int]:
+    """Mescla novas oportunidades de cursos gratuitos deduplicando por id."""
+    atuais = carregar_cursos(path)
+    por_id = {c["id"]: c for c in atuais if c.get("id")}
+    adicionados = 0
+    atualizados = 0
+
+    for item in novos:
+        cid = item.get("id") or _gerar_id_noticia(item.get("titulo", ""), item.get("link", ""))
+        item = {**item, "id": cid}
+        if cid in por_id:
+            if int(item.get("score") or 0) >= int(por_id[cid].get("score") or 0):
+                por_id[cid] = item
+            atualizados += 1
+        else:
+            por_id[cid] = item
+            adicionados += 1
+
+    ordenados = sorted(
+        por_id.values(),
+        key=lambda c: (-int(c.get("score") or 0), c.get("publicado_em") or "", c.get("titulo") or ""),
+    )
+    salvar_cursos(ordenados, path)
+    return ordenados, adicionados, atualizados
+
+
+def resumo_cursos(
+    oportunidades: Sequence[dict[str, Any]],
+    top: int = 10,
+    area: Optional[str] = None,
+) -> dict[str, Any]:
+    """Consolida catálogo permanente e oportunidades recentes de cursos gratuitos."""
+    filtro = area.strip().lower() if area else ""
+
+    permanentes = [
+        dict(c)
+        for c in CURSOS_PERMANENTES_CURADOS
+        if not filtro or c.get("area") == filtro
+    ]
+    filtradas = [
+        c
+        for c in oportunidades
+        if not filtro or c.get("area") == filtro or filtro in (c.get("areas") or [])
+    ]
+    ordenadas = sorted(
+        filtradas,
+        key=lambda c: (-int(c.get("score") or 0), c.get("publicado_em") or "", c.get("titulo") or ""),
+    )
+
+    por_area: dict[str, int] = {}
+    for c in ordenadas:
+        at = c.get("area_titulo", "Fora do escopo")
+        por_area[at] = por_area.get(at, 0) + 1
+
+    return {
+        "total_oportunidades": len(ordenadas),
+        "total_permanentes": len(permanentes),
+        "por_area": por_area,
+        "permanentes": permanentes,
+        "oportunidades": ordenadas[: max(1, top)],
     }

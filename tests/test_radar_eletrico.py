@@ -15,10 +15,13 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from lib.radar_eletrico import (
+    atualizar_cursos,
     atualizar_radar,
     gerar_pauta_linkedin,
     parse_rss_xml,
+    pontuar_curso,
     pontuar_noticia,
+    resumo_cursos,
     resumo_proativo,
 )
 from scripts import radar_eletrico as cli_radar
@@ -159,6 +162,113 @@ class TestRadarEletrico(unittest.TestCase):
             self.assertEqual(rc_p, 0)
             payload = json.loads(out_p.getvalue())
             self.assertEqual(len(payload["pautas"]), 1)
+
+    def test_pontuar_curso_relevantes_vs_irrelevantes(self):
+        ref = _dt.datetime(2026, 12, 20, 12, 0, 0)
+        c_bim = pontuar_curso(
+            "SENAI abre vagas gratuitas em curso de Revit MEP e BIM para projetista elétrico",
+            resumo="Capacitação EAD com certificado gratuito.",
+            fonte="Portal Educação",
+            link="https://ex.com/curso-bim",
+            publicado_em="2026-12-15T10:00:00",
+            agora=ref,
+        )
+        self.assertTrue(c_bim["relevante"])
+        self.assertTrue(c_bim["gratuito_confirmado"])
+        self.assertEqual(c_bim["area"], "bim_revit_eplan")
+        self.assertGreaterEqual(c_bim["score"], 65)
+
+        c_bess = pontuar_curso(
+            "Curso gratuito de energia solar fotovoltaica e armazenamento BESS pelo MEC",
+            publicado_em="2026-12-10T10:00:00",
+            agora=ref,
+        )
+        self.assertTrue(c_bess["relevante"])
+        self.assertTrue(c_bess["gratuito_confirmado"])
+        self.assertEqual(c_bess["area"], "bess_solar")
+
+        c_ccee = pontuar_curso(
+            "CCEE oferece capacitação gratuita online sobre mercado livre de energia",
+            publicado_em="2026-12-18T10:00:00",
+            agora=ref,
+        )
+        self.assertTrue(c_ccee["relevante"])
+        self.assertTrue(c_ccee["gratuito_confirmado"])
+        self.assertEqual(c_ccee["area"], "mercado_livre_regulatorio")
+
+        c_petroleo = pontuar_curso(
+            "Curso gratuito de petróleo e óleo e gás na ANP",
+            publicado_em="2026-12-19T10:00:00",
+            agora=ref,
+        )
+        self.assertFalse(c_petroleo["relevante"])
+        self.assertEqual(c_petroleo["area"], "fora_escopo")
+        self.assertEqual(c_petroleo["score"], 0)
+
+        c_futebol = pontuar_curso(
+            "Campeonato de futebol tem ingressos gratuitos neste domingo",
+            publicado_em="2026-12-19T10:00:00",
+            agora=ref,
+        )
+        self.assertFalse(c_futebol["relevante"])
+        self.assertEqual(c_futebol["area"], "fora_escopo")
+
+        c_sem_curso = pontuar_curso(
+            "Empresa inaugura nova usina solar fotovoltaica no Nordeste",
+            publicado_em="2026-12-19T10:00:00",
+            agora=ref,
+        )
+        self.assertFalse(c_sem_curso["relevante"])
+        self.assertEqual(c_sem_curso["area"], "fora_escopo")
+
+    def test_atualizar_cursos_e_cli(self):
+        ref = _dt.datetime(2026, 12, 20, 12, 0, 0)
+        c1 = pontuar_curso(
+            "Curso gratuito de Revit MEP e BIM elétrico",
+            fonte="Portal",
+            link="https://ex.com/revit-1",
+            publicado_em="2026-12-18T12:00:00",
+            agora=ref,
+        )
+        c2 = pontuar_curso(
+            "CCEE lança treinamento gratuito sobre ACL e mercado livre",
+            fonte="CCEE",
+            link="https://ex.com/ccee-1",
+            publicado_em="2026-12-17T12:00:00",
+            agora=ref,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cursos_path = Path(tmp) / "radar-cursos.json"
+            todos, add_n, upd_n = atualizar_cursos([c1, c1, c2], path=cursos_path)
+            self.assertEqual(len(todos), 2)
+            self.assertEqual(add_n, 2)
+            self.assertEqual(upd_n, 1)
+
+            res_all = resumo_cursos(todos, top=10)
+            self.assertEqual(res_all["total_oportunidades"], 2)
+            self.assertEqual(res_all["total_permanentes"], 9)
+
+            res_bim = resumo_cursos(todos, top=10, area="bim_revit_eplan")
+            self.assertEqual(res_bim["total_oportunidades"], 1)
+            self.assertTrue(all(p["area"] == "bim_revit_eplan" for p in res_bim["permanentes"]))
+
+            out_md = io.StringIO()
+            with redirect_stdout(out_md):
+                rc_md = cli_radar.main(["cursos", "--cursos", str(cursos_path)])
+            self.assertEqual(rc_md, 0)
+            self.assertIn("Radar de Cursos Gratuitos", out_md.getvalue())
+            self.assertIn("EV.G", out_md.getvalue())
+
+            out_json = io.StringIO()
+            with redirect_stdout(out_json):
+                rc_json = cli_radar.main(
+                    ["cursos", "--cursos", str(cursos_path), "--area", "bim_revit_eplan", "--json"]
+                )
+            self.assertEqual(rc_json, 0)
+            payload = json.loads(out_json.getvalue())
+            self.assertEqual(payload["total_oportunidades"], 1)
+            self.assertTrue(payload["permanentes"])
 
 
 if __name__ == "__main__":
