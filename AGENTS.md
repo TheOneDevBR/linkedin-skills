@@ -128,6 +128,25 @@ otherwise.
   `DELETE /delete-post/<postGroupId>`. Also `post-logs`, `test-connection`,
   `platform-limits` and `webhooks`. Prefer editing a scheduled post over
   delete-and-recreate.
+- **Image layer (Pixfaro):** `lib/pixfaro_client.py`. Skills should call
+  `lib.illustrate(prompt, kind=...)` / `lib.refine(image_id, instruction)`
+  (or `lib.available_models()`), not the client directly. Endpoints:
+  `POST /v1/images/generations`, `POST /v1/images/edits`, `GET /v1/models`,
+  `GET /v1/key` (verify the configured key: any scope, free - `/v1/models`
+  is public and says nothing about the key).
+  `illustrate` returns a hosted URL that feeds straight into
+  `lib.publish(..., media_urls=[url])`; `refine` edits by `img_...` id (not URL).
+  `aspect_ratio` must be a ratio like `16:9` (NOT pixel dims). PIXFARO_TOKEN-or-
+  manual fallback, keyed singleton client (rebuilds if the token changes), LRU
+  cache. `overlay` brand fields come from the author's Voice Profile §6 (in the memory folder, `references/memory.md`).
+- **Design templates (Pixfaro renders):** text-led visuals (quote-cards) go
+  through `lib.quote_card(quote, ...)` / `lib.card(template, slots, ...)`
+  (or `lib.available_templates()`), never through `illustrate` - the card is
+  HTML-typeset server-side, so the text is always crisp. Endpoints:
+  `POST /v1/renders`, `GET /v1/templates` (public). Same result shape and
+  manual fallback as `illustrate`. `lib.brand_logo(path)` uploads a logo once
+  (`POST /v1/logos`, full-scope key; PNG ≤1MB) and returns the `logo_id` for
+  `overlay` - record it in the author's Voice Profile §6 (memory folder).
 - **Author memory (local, no network):** `lib/memory.py` (folder lookup,
   `rubric.md`, `rubric-pending.md`, `gold/`, `choices.md`, `profile.md`),
   `lib/judge.py` (judge brief, verdict parsing, pass rule, `JudgeLoop` capped
@@ -140,9 +159,9 @@ otherwise.
   template is `memory.example/`; filled memory (`linkedin-memory/`, `memory/`)
   is gitignored. `references/voice-profile.md` and `story-bank.md` stay
   readable as before.
-- Don't suggest competitor schedulers (Buffer, Hootsuite, Later) by
-  name in committed files - the bundle is positioned as the canonical
-  Apify-read + Publora-write integration.
+- Don't suggest competitor schedulers (Buffer, Hootsuite, Later) or rival
+  image APIs by name in committed files - the bundle is positioned as the
+  canonical Apify-read + Publora-write + Pixfaro-image integration.
 
 ## Codex marketplace package
 

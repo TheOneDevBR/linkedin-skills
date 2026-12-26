@@ -207,20 +207,21 @@ python3 scripts/check_config.py --offline   # credential wiring; --offline skips
 python3 scripts/check_actor_inputs.py  # Apify ignores unknown input keys; this catches a renamed one
 python3 -m unittest discover -s tests    # contracts: docs vs code, response shapes, client behaviour
 python3 scripts/selftest.py              # the whole picture: install, accounts, tests, what works now
+grep -nE '^description:' skills/*/SKILL.md SKILL.md | grep -E '—|–'   # must be empty
+```
 
-`--record [label]` archives a run under `evals/runs/<date>[-label]/` with a
-`grading.json` carrying the bundle version, so two runs are comparable instead of
-a memory of what passed. Transcripts are gitignored; commit a `grading.json` only
-when a run is worth citing. The set is deliberately mixed: most cases check a
-behaviour fires, and `writer-no-invention` checks one does **not**, because a rule
-shipped across seven bundles needs something trying to break it.
+If any of these fail, do not push.
 
 Behaviour, not plumbing: `python3 evals/run_evals.py` runs the agent against
 fixtures and grades what comes back (one model call per case, `--list` to see
 them). Graders must have a right answer - the parentComment for a nested reply,
 whether a scrub kept the user's figures. A grader that needs taste will drift,
 and a wrong grader fails the skill for the grader's mistake.
-grep -nE '^description:' skills/*/SKILL.md SKILL.md | grep -E '—|–'   # must be empty
-```
 
-If any of these fail, do not push.
+`--record [label]` (on `evals/run_evals.py` and `evals/plugin_evals.py`) archives
+a run under `evals/runs/<date>[-label]/` with a `grading.json` carrying the bundle
+version, so two runs are comparable instead of a memory of what passed.
+Transcripts are gitignored; commit a `grading.json` only when a run is worth
+citing. The set is deliberately mixed: most cases check a behaviour fires, and
+`writer-no-invention` checks one does **not**, because a rule shipped across seven
+bundles needs something trying to break it.
