@@ -179,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
     p_c.add_argument("--min-score", type=int, default=30)
     p_c.add_argument("--limit", type=int, default=25)
     p_c.add_argument("--top", type=int, default=10)
-    p_c.add_argument("--area", help="Filtra por slug de área (ex.: bim_revit_eplan)")
+    p_c.add_argument("--area", help="Filtra por slug de área (ex.: om_manutencao, bim_revit_eplan)")
     p_c.add_argument("--timeout", type=int, default=10)
     p_c.add_argument("--cursos", help="Caminho alternativo para o JSON de cursos")
     p_c.add_argument("--json", action="store_true")

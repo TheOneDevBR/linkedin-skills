@@ -635,9 +635,41 @@ DEFAULT_COURSE_FEEDS: tuple[tuple[str, str], ...] = (
         "+(ANEEL+OR+CCEE+OR+%22mercado+livre+de+energia%22+OR+%22Power+BI%22+OR+ETAP+OR+%22protecao+eletrica%22)+Brasil"
         "&hl=pt-BR&gl=BR&ceid=BR:pt-419",
     ),
+    (
+        "Google News — Cursos Gratuitos O&M, Manutenção & Termografia",
+        "https://news.google.com/rss/search?q="
+        "(%22curso+gratuito%22+OR+%22cursos+gratuitos%22+OR+%22treinamento+gratuito%22+OR+%22webinar+gratuito%22)"
+        "+(%22O%26M%22+OR+%22manutencao+de+usinas%22+OR+%22manutencao+preventiva%22+OR+termografia"
+        "+OR+comissionamento+OR+%22inversor+solar%22)+Brasil"
+        "&hl=pt-BR&gl=BR&ceid=BR:pt-419",
+    ),
 )
 
 AREAS_CURSOS: dict[str, dict[str, Any]] = {
+    "om_manutencao": {
+        "titulo": "O&M, Manutenção & Monitoramento de Usinas",
+        "peso": 36,
+        "defasagem": "Alta (parque FV crescendo mais rápido que a equipe de O&M)",
+        "keywords": (
+            "o&m",
+            "operacao e manutencao",
+            "manutencao preventiva",
+            "manutencao preditiva",
+            "manutencao corretiva",
+            "manutencao eletrica",
+            "manutencao de usinas",
+            "manutencao de sistemas fotovoltaicos",
+            "manutencao fotovoltaica",
+            "termografia",
+            "comissionamento",
+            "inversor solar",
+            "inversores solares",
+            "datalogger",
+            "analise de falhas",
+            "performance ratio",
+            "monitoramento de usinas",
+        ),
+    },
     "bim_revit_eplan": {
         "titulo": "BIM Elétrico, Revit MEP & EPLAN",
         "peso": 34,
@@ -667,6 +699,8 @@ AREAS_CURSOS: dict[str, dict[str, Any]] = {
             "energia solar",
             "fotovoltaica",
             "fotovoltaico",
+            "fotovoltaicas",
+            "fotovoltaicos",
             "pvsyst",
             "pvsol",
             "helioscope",
@@ -789,6 +823,76 @@ SINAIS_GRATUITO: tuple[str, ...] = (
 )
 
 CURSOS_PERMANENTES_CURADOS: tuple[dict[str, Any], ...] = (
+    {
+        "id": "huawei-fusionsolar",
+        "plataforma": "Huawei Smart PV Community (FusionSolar)",
+        "titulo": "Instalação, Comissionamento e Manutenção/Troubleshooting de Inversores",
+        "area": "om_manutencao",
+        "area_titulo": AREAS_CURSOS["om_manutencao"]["titulo"],
+        "formato": "Online gratuito; certificado de instalador após prova (regras por país)",
+        "prioridade": "Alta",
+        "url": "https://community.solar.huawei.com/",
+    },
+    {
+        "id": "sungrow-academy",
+        "plataforma": "Sungrow Academy (Brasil)",
+        "titulo": "Treinamentos semanais e webinars de inversores Sungrow",
+        "area": "om_manutencao",
+        "area_titulo": AREAS_CURSOS["om_manutencao"]["titulo"],
+        "formato": "Online gratuito, inscrição pelo site da Sungrow do Brasil",
+        "prioridade": "Alta",
+        "url": "https://sungrowdobrasil.com/treinamento-e-webinar/",
+    },
+    {
+        "id": "fronius-treinamentos",
+        "plataforma": "Fronius Brasil",
+        "titulo": "Treinamentos e webinars para instaladores e parceiros",
+        "area": "om_manutencao",
+        "area_titulo": AREAS_CURSOS["om_manutencao"]["titulo"],
+        "formato": "Webinars online (gratuidade varia por turma)",
+        "prioridade": "Média",
+        "url": "https://www.fronius.com/pt-br/brasil/energia-solar/instaladores-e-parceiros/servico-e-suporte/treinamentos-e-webinars-fronius",
+    },
+    {
+        "id": "solaredge-academy",
+        "plataforma": "SolarEdge Academy (Learning Center)",
+        "titulo": "Projeto, instalação e manutenção de sistemas SolarEdge",
+        "area": "om_manutencao",
+        "area_titulo": AREAS_CURSOS["om_manutencao"]["titulo"],
+        "formato": "Online com certificado por e-mail; gratuidade a confirmar no cadastro",
+        "prioridade": "Média",
+        "url": "https://solaredge.com/en/installers/learning-center",
+    },
+    {
+        "id": "heatspring-utility-om",
+        "plataforma": "HeatSpring",
+        "titulo": "Introduction to Utility-Scale Solar Operations & Maintenance (inglês)",
+        "area": "om_manutencao",
+        "area_titulo": AREAS_CURSOS["om_manutencao"]["titulo"],
+        "formato": "Online; gratuito para membros em campanhas, conferir condição atual",
+        "prioridade": "Média",
+        "url": "https://www.heatspring.com/courses/introduction-to-utility-scale-solar-operations-maintenance",
+    },
+    {
+        "id": "alison-manutencao-eletrica",
+        "plataforma": "Alison",
+        "titulo": "Introdução à Manutenção Elétrica",
+        "area": "om_manutencao",
+        "area_titulo": AREAS_CURSOS["om_manutencao"]["titulo"],
+        "formato": "Curso gratuito; certificado digital pago (opcional)",
+        "prioridade": "Baixa",
+        "url": "https://alison.com/pt-BR/claro/introducao-a-manutencao-eletrica",
+    },
+    {
+        "id": "mitsubishi-ead",
+        "plataforma": "Mitsubishi Electric Brasil EAD",
+        "titulo": "Automação industrial (CLP, inversores de frequência), nível iniciante",
+        "area": "dados_powerbi",
+        "area_titulo": AREAS_CURSOS["dados_powerbi"]["titulo"],
+        "formato": "Nível iniciante 100% gratuito (~2h por curso)",
+        "prioridade": "Média",
+        "url": "https://www.osetoreletrico.com.br/?p=162356",
+    },
     {
         "id": "evg-bim",
         "plataforma": "Escola Virtual de Governo (EV.G / ENAP)",

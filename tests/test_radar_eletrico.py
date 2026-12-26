@@ -196,6 +196,25 @@ class TestRadarEletrico(unittest.TestCase):
         self.assertTrue(c_ccee["gratuito_confirmado"])
         self.assertEqual(c_ccee["area"], "mercado_livre_regulatorio")
 
+        c_om = pontuar_curso(
+            "SENAI abre curso gratuito de O&amp;M e manutenção preventiva de usinas fotovoltaicas",
+            resumo="Inclui termografia e comissionamento de inversores.",
+            publicado_em="2026-12-16T10:00:00",
+            agora=ref,
+        )
+        self.assertTrue(c_om["relevante"])
+        self.assertTrue(c_om["gratuito_confirmado"])
+        self.assertEqual(c_om["area"], "om_manutencao")
+        self.assertIn("bess_solar", c_om["areas"])
+        self.assertGreaterEqual(c_om["score"], 80)
+
+        c_automotiva = pontuar_curso(
+            "Curso gratuito de manutenção automotiva e funilaria",
+            publicado_em="2026-12-16T10:00:00",
+            agora=ref,
+        )
+        self.assertFalse(c_automotiva["relevante"])
+
         c_petroleo = pontuar_curso(
             "Curso gratuito de petróleo e óleo e gás na ANP",
             publicado_em="2026-12-19T10:00:00",
@@ -247,7 +266,12 @@ class TestRadarEletrico(unittest.TestCase):
 
             res_all = resumo_cursos(todos, top=10)
             self.assertEqual(res_all["total_oportunidades"], 2)
-            self.assertEqual(res_all["total_permanentes"], 9)
+            self.assertEqual(res_all["total_permanentes"], 16)
+
+            res_om = resumo_cursos(todos, top=10, area="om_manutencao")
+            self.assertEqual(res_om["total_oportunidades"], 0)
+            self.assertEqual(len(res_om["permanentes"]), 6)
+            self.assertTrue(all(p["area"] == "om_manutencao" for p in res_om["permanentes"]))
 
             res_bim = resumo_cursos(todos, top=10, area="bim_revit_eplan")
             self.assertEqual(res_bim["total_oportunidades"], 1)
